@@ -71,7 +71,13 @@ public class OutputToReadStream extends OutputStream implements ReadStream<Buffe
 	 */
 	public Future<Void> pipeFromInput(InputStream source, WriteStream<Buffer> sink) {
 		Promise<Void> promise = Promise.promise();
-		pipeTo(sink).andThen(promise);
+		pipeTo(sink).onComplete(ar -> {
+			if (ar.succeeded()) {
+				promise.complete(ar.result());
+			} else {
+				promise.fail(ar.cause());
+			}
+		});
 		ForkJoinPool.commonPool().submit(() -> {
 			try (final InputStream is = source; final OutputStream os = this){
 				source.transferTo(this);
